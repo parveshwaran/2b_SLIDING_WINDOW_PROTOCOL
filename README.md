@@ -1,70 +1,122 @@
-# 2b IMPLEMENTATION OF SLIDING WINDOW PROTOCOL
+# 2c.SIMULATING ARP /RARP PROTOCOLS
 ## AIM
+To write a python program for simulating ARP protocols using TCP.
 ## ALGORITHM:
-1. Start the program.
-2. Get the frame size from the user
-3. To create the frame based on the user request.
-4. To send frames to server from the client side.
-5. If your frames reach the server it will send ACK signal to client
-6. Stop the Program
-## PROGRAM
+## Client:
+1. Start the program
+2. Using socket connection is established between client and server.
+3. Get the IP address to be converted into MAC address.
+4. Send this IP address to server.
+5. Server returns the MAC address to client.
+## Server:
+1. Start the program
+2. Accept the socket which is created by the client.
+3. Server maintains the table in which IP and corresponding MAC addresses are
+stored.
+4. Read the IP address which is send by the client.
+5. Map the IP address with its MAC address and return the MAC address to client.
+P
+## PROGRAM - ARP
 server.py
 ```
 import socket
 
-s = socket.socket()
-s.bind(('localhost', 8000))
-s.listen(5)
+# ARP table: IP -> MAC
+arp_table = {
+    "192.168.1.1": "4A:30:10:21:10:1A",
+    "192.168.1.2": "5E:12:3B:44:AA:09",
+    "192.168.1.3": "6C:77:21:9D:E0:5F",
+    "192.168.1.4": "7D:08:C3:15:B2:44"
+}
 
-print("Server waiting for client...")
-c, addr = s.accept()
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind(("127.0.0.1", 8000))
+server.listen(5)
+print("ARP Server started. Waiting for client...")
 
-size = int(input("Enter number of frames to send: "))
-l = list(range(size))
+while True:
+    conn, addr = server.accept()
+    print("Connected with", addr)
 
-ws = int(input("Enter Window Size: "))
+    ip = conn.recv(1024).decode().strip()
+    print("Request received for IP:", ip)
 
-st = 0
-i = 0
+    mac = arp_table.get(ip, "MAC address not found")
+    conn.send(mac.encode())
+    print("Reply sent:", mac)
 
-while i < len(l):
-    st = i + ws
+    conn.close()
 
-    print("Sending frames:", l[i:st])
-    c.send(str(l[i:st]).encode())
-
-    ack = c.recv(1024).decode()
-
-    if ack:
-        print(ack)
-        i += ws
-    else:
-        break
-
-c.close()
-s.close()
 ```
 client.py
 ```
 import socket
 
-s = socket.socket()
-s.connect(('localhost', 8000))
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect(("127.0.0.1", 8000))
 
-while True:
-    data = s.recv(1024).decode()
+ip = input("Enter the IP address: ")
+client.send(ip.encode())
 
-    if data:
-        print("Received frames:", data)
+mac = client.recv(1024).decode()
+print("MAC address of", ip, "is:", mac)
 
-        s.send("ACK: Frames received".encode())
-    else:
-        break
+client.close()
 
-s.close()
 ```
-## OUPUT
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/6dd2767e-744f-4194-8f3c-9d04a8fec30f" />
+## OUPUT - ARP
+<img width="1423" height="201" alt="image" src="https://github.com/user-attachments/assets/ede82e5f-8957-4742-874b-1ae7a6608833" />
+<img width="1423" height="201" alt="image" src="https://github.com/user-attachments/assets/73093efa-a49c-40d7-88ac-5a319dce0318" />
+
+
+## PROGRAM - RARP
+server.py
+```
+import socket
+
+# RARP table: MAC -> IP
+rarp_table = {
+    "4A:30:10:21:10:1A": "192.168.1.1",
+    "5E:12:3B:44:AA:09": "192.168.1.2",
+    "6C:77:21:9D:E0:5F": "192.168.1.3",
+    "7D:08:C3:15:B2:44": "192.168.1.4"
+}
+
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind(("127.0.0.1", 9000))
+server.listen(5)
+print("RARP Server started. Waiting for client...")
+
+conn, addr = server.accept()
+print("Connected with", addr)
+
+mac = conn.recv(1024).decode().upper()
+print("Request received for MAC:", mac)
+
+ip = rarp_table.get(mac, "IP address not found")
+conn.send(ip.encode())
+
+conn.close()
+server.close()
+```
+client.py
+```
+import socket
+
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect(("127.0.0.1", 9000))
+
+mac = input("Enter the MAC address: ")
+client.send(mac.encode())
+
+ip = client.recv(1024).decode()
+print("IP address of", mac, "is:", ip)
+
+client.close()
+```
+## OUPUT -RARP
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/d0fd5fd5-d1e2-4274-9789-c318e60e3d4c" />
 
 ## RESULT
-Thus, python program to perform stop and wait protocol was successfully executed
+Thus, the python program for simulating ARP protocols using TCP was successfully 
+executed.
